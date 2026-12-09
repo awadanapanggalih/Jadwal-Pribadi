@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="JadwalKu" />
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232563eb'/%3E%3Crect x='14' y='18' width='36' height='32' rx='6' fill='%23ffffff'/%3E%3Crect x='14' y='18' width='36' height='10' rx='6' fill='%230f172a'/%3E%3C/svg%3E"
+  />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./css/style.css" />
+  <title>JadwalKu — Jadwal Pribadi</title>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">TODAY FOCUS</p>
+      <h1 id="pageTitle">JadwalKu</h1>
+    </div>
+    <button id="goTodayBtn" class="chip-btn" type="button">Hari Ini</button>
+  </header>
+
+  <main class="container">
+    <!-- TAB 1: HARI INI -->
+    <section id="viewToday" class="view active">
+      <div class="date-strip card">
+        <label for="selectedDateInput" class="sr-only">Pilih Tanggal</label>
+        <input id="selectedDateInput" type="date" />
+        <span id="formattedDateLabel" class="date-badge"></span>
+      </div>
+
+      <div class="section-head">
+        <h2>Jadwal Hari Ini</h2>
+        <span id="eventCountBadge" class="count-pill">0 item</span>
+      </div>
+
+      <div id="todayEventList" class="stack"></div>
+    </section>
+
+    <!-- TAB 2: SEMUA ATURAN RUTIN -->
+    <section id="viewRules" class="view">
+      <div class="section-head">
+        <h2>Jadwal Berulang & Sekali Jalan</h2>
+        <button id="openAddFromRulesBtn" class="small-btn" type="button">+ Tambah</button>
+      </div>
+      <p class="hint">
+        Jadwal berulang mingguan akan muncul otomatis setiap pekan pada hari yang dipilih, kecuali ada pengecualian pada tanggal tertentu.
+      </p>
+      <div id="allEventsList" class="stack"></div>
+    </section>
+
+    <!-- TAB 3: DATA & BACKUP -->
+    <section id="viewBackup" class="view">
+      <div class="card stack-sm">
+        <h2>Backup & Restore Data (JSON)</h2>
+        <p class="hint">
+          Data tersimpan di browser HP ini. Lakukan <strong>Export JSON</strong> secara berkala agar aman saat ganti HP atau membersihkan data browser.
+        </p>
+        <div class="row-gap">
+          <button id="exportJsonBtn" class="primary-btn" type="button">Export JSON</button>
+          <label class="secondary-btn file-label">
+            Import JSON
+            <input id="importJsonInput" type="file" accept="application/json,.json" hidden />
+          </label>
+        </div>
+        <textarea id="jsonPreviewArea" rows="6" placeholder="Data JSON akan muncul di sini saat di-export atau bisa ditempel manual lalu klik Terapkan JSON..."></textarea>
+        <button id="applyPastedJsonBtn" class="secondary-btn" type="button">Terapkan JSON dari Teks</button>
+      </div>
+
+      <div class="card stack-sm">
+        <h3>Reset Data Awal</h3>
+        <p class="hint">Kembalikan contoh data awal jika ingin menguji ulang dari nol.</p>
+        <button id="resetDemoDataBtn" class="danger-btn" type="button">Reset ke Data Contoh</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- TOMBOL TAMBAH CEPAT (THUMB ZONE) -->
+  <button id="fabAddBtn" class="fab" type="button" aria-label="Tambah Jadwal">+</button>
+
+  <!-- NAVIGASI BAWAH -->
+  <nav class="bottom-nav" aria-label="Navigasi Utama">
+    <button class="nav-btn active" data-target="viewToday" type="button">
+      <span>📅</span>
+      <small>Hari Ini</small>
+    </button>
+    <button class="nav-btn" data-target="viewRules" type="button">
+      <span>🔁</span>
+      <small>Aturan</small>
+    </button>
+    <button class="nav-btn" data-target="viewBackup" type="button">
+      <span>💾</span>
+      <small>Backup</small>
+    </button>
+  </nav>
+
+  <!-- MODAL FORM TAMBAH / EDIT JADWAL -->
+  <div id="eventModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="modalTitle">Tambah Jadwal</h2>
+        <button id="closeModalBtn" class="icon-close" type="button" aria-label="Tutup">✕</button>
+      </div>
+
+      <form id="eventForm" class="stack-sm">
+        <input type="hidden" id="editingEventId" />
+
+        <label class="field">
+          <span>Judul Jadwal *</span>
+          <input id="eventTitle" type="text" required placeholder="Contoh: Kuliah Kalkulus" />
+        </label>
+
+        <div class="grid-2">
+          <label class="field">
+            <span>Mulai *</span>
+            <input id="eventStart" type="time" required value="08:00" />
+          </label>
+          <label class="field">
+            <span>Selesai *</span>
+            <input id="eventEnd" type="time" required value="10:00" />
+          </label>
+        </div>
+
+        <label class="field">
+          <span>Kategori</span>
+          <input id="eventCategory" type="text" placeholder="Contoh: Kuliah, Pribadi, Kerja" value="Kuliah" />
+        </label>
+
+        <label class="field">
+          <span>Pola Jadwal</span>
+          <select id="eventRecurringType">
+            <option value="weekly">Berulang tiap minggu (pada hari tertentu)</option>
+            <option value="once">Sekali saja (pada tanggal tertentu)</option>
+          </select>
+        </label>
+
+        <div id="weeklyFieldGroup" class="field">
+          <span>Hari Berulang</span>
+          <select id="eventDayOfWeek">
+            <option value="1">Senin</option>
+            <option value="2">Selasa</option>
+            <option value="3" selected>Rabu</option>
+            <option value="4">Kamis</option>
+            <option value="5">Jumat</option>
+            <option value="6">Sabtu</option>
+            <option value="0">Minggu</option>
+          </select>
+        </div>
+
+        <div id="onceDateFieldGroup" class="field hidden">
+          <span>Tanggal Jadwal</span>
+          <input id="eventSpecificDate" type="date" />
+        </div>
+
+        <label class="field">
+          <span>Deskripsi / Catatan Detail</span>
+          <textarea id="eventDescription" rows="3" placeholder="Ruang kelas, materi, link, atau catatan penting..."></textarea>
+        </label>
+
+        <div class="row-gap">
+          <button type="submit" class="primary-btn full-width">Simpan Jadwal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL PENGECUALIAN PER TANGGAL (OVERRIDE) -->
+  <div id="exceptionModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2>Atur Pengecualian Tanggal</h2>
+        <button id="closeExceptionModalBtn" class="icon-close" type="button" aria-label="Tutup">✕</button>
+      </div>
+
+      <form id="exceptionForm" class="stack-sm">
+        <input type="hidden" id="excEventId" />
+        <input type="hidden" id="excDate" />
+
+        <p id="excSummary" class="hint"></p>
+
+        <label class="field">
+          <span>Status Khusus di Tanggal Ini</span>
+          <select id="excStatus">
+            <option value="cancelled">Dibatalkan / Libur khusus tanggal ini</option>
+            <option value="rescheduled">Ubah jam khusus tanggal ini</option>
+            <option value="normal">Kembali ke jadwal normal</option>
+          </select>
+        </label>
+
+        <div id="excTimeGroup" class="grid-2 hidden">
+          <label class="field">
+            <span>Jam Mulai Baru</span>
+            <input id="excStart" type="time" />
+          </label>
+          <label class="field">
+            <span>Jam Selesai Baru</span>
+            <input id="excEnd" type="time" />
+          </label>
+        </div>
+
+        <label class="field">
+          <span>Catatan Pengecualian</span>
+          <input id="excNote" type="text" placeholder="Contoh: Kelas diganti jam siang / Dosen izin" />
+        </label>
+
+        <button type="submit" class="primary-btn full-width">Simpan Pengecualian</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOAST / UNDO -->
+  <div id="toast" class="toast hidden">
+    <span id="toastMessage"></span>
+    <button id="toastUndoBtn" class="toast-undo hidden" type="button">Undo</button>
+  </div>
+
+  <script src="./js/storage.js"></script>
+  <script src="./js/logic.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
